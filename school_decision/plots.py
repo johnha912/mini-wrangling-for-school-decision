@@ -17,6 +17,17 @@ QUALIFIES = "#2a78d6"
 OTHER = "#b5b3ad"
 
 
+def label_below(passing_cities) -> dict:
+    """Index -> True for city labels that would collide with the label of a
+    nearby, better-ranked city and so should sit below the point instead."""
+    below, placed = {}, []
+    for idx, row in passing_cities.sort_values("startup_rank").iterrows():
+        x, y = row["total_crime_rate"], row["startup_rank"]
+        below[idx] = any(abs(y - py) <= 1.5 and abs(x - px) <= 400 for px, py in placed)
+        placed.append((x, y))
+    return below
+
+
 def decision_boundary(result: Result, path: Path | None = None):
     """Scatter every city with both datasets; shade the region that passes both rules."""
     view = result.city_view()
@@ -60,11 +71,12 @@ def decision_boundary(result: Result, path: Path | None = None):
         label="Safe and top startup metro",
     )
 
-    for _, row in view[passing].iterrows():
+    below = label_below(view[passing])
+    for idx, row in view[passing].iterrows():
         ax.annotate(
             f"{row['city']}, {row['state']}",
             (row["total_crime_rate"], row["startup_rank"]),
-            xytext=(8, -3),
+            xytext=(6, -14) if below[idx] else (8, -3),
             textcoords="offset points",
             fontsize=9,
             color=TEXT_PRIMARY,

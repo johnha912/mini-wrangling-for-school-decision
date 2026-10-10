@@ -1,4 +1,6 @@
 pandas>=2.0
 pyxlsb>=1.0.10
 matplotlib>=3.7
-streamlit>=1.40
+dash>=2.16
+dash-ag-grid>=31.0
+plotly>=5.20
