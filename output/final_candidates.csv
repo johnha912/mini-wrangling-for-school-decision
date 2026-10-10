@@ -1,0 +1,24 @@
+rank,university,city,state,pcip11,total_crime_rate,startup_rank,safety_score,startup_score,composite_score,unitid,url
+1,University of Phoenix-Bay Area Campus,San Jose,CA,0.0146,2568.2000,3,0.6555,0.9487,0.8314,406006,www.phoenix.edu
+2,San Jose State University,San Jose,CA,0.0140,2568.2000,3,0.6555,0.9487,0.8314,122755,www.sjsu.edu
+3,ITT Technical Institute-Austin,Austin,TX,0.3929,2960.5000,1,0.5014,1.0000,0.8006,366678,www.itt-tech.edu
+4,The Art Institute of Austin,Austin,TX,0.2064,2960.5000,1,0.5014,1.0000,0.8006,451820,www.artinstitutes.edu/austin/
+5,Strayer University-Texas,Austin,TX,0.1356,2960.5000,1,0.5014,1.0000,0.8006,458973,www.strayer.edu/texas/north-austin
+6,National American University-Austin,Austin,TX,0.0588,2960.5000,1,0.5014,1.0000,0.8006,451875,www.national.edu/locations/texas/austin
+7,Huston-Tillotson University,Austin,TX,0.0331,2960.5000,1,0.5014,1.0000,0.8006,225575,www.htu.edu
+8,The University of Texas at Austin,Austin,TX,0.0248,2960.5000,1,0.5014,1.0000,0.8006,228778,www.utexas.edu
+9,Saint Edward's University,Austin,TX,0.0083,2960.5000,1,0.5014,1.0000,0.8006,227845,www.stedwards.edu
+10,Concordia University-Texas,Austin,TX,0.0032,2960.5000,1,0.5014,1.0000,0.8006,224004,www.concordia.edu
+11,Westwood College-Los Angeles,Los Angeles,CA,0.2690,2740.0000,4,0.5994,0.9231,0.7936,122843,www.westwood.edu
+12,California State University-Los Angeles,Los Angeles,CA,0.0297,2740.0000,4,0.5994,0.9231,0.7936,110592,www.calstatela.edu
+13,University of Southern California,Los Angeles,CA,0.0162,2740.0000,4,0.5994,0.9231,0.7936,123961,www.usc.edu/
+14,University of California-Los Angeles,Los Angeles,CA,0.0156,2740.0000,4,0.5994,0.9231,0.7936,110662,www.ucla.edu/
+15,Loyola Marymount University,Los Angeles,CA,0.0039,2740.0000,4,0.5994,0.9231,0.7936,117946,www.lmu.edu
+16,Coleman University,San Diego,CA,1.0000,2253.9000,9,0.7619,0.7949,0.7817,112446,www.coleman.edu
+17,The Art Institute of California-Argosy University San Diego,San Diego,CA,0.1202,2253.9000,9,0.7619,0.7949,0.7817,117113,www.artinstitutes.edu/san-diego/
+18,California College San Diego,San Diego,CA,0.0907,2253.9000,9,0.7619,0.7949,0.7817,110945,www.cc-sd.edu
+19,University of Phoenix-San Diego Campus,San Diego,CA,0.0905,2253.9000,9,0.7619,0.7949,0.7817,372222,www.phoenix.edu
+20,Platt College-San Diego,San Diego,CA,0.0359,2253.9000,9,0.7619,0.7949,0.7817,121275,www.platt.edu
+21,San Diego State University,San Diego,CA,0.0109,2253.9000,9,0.7619,0.7949,0.7817,122409,www.sdsu.edu
+22,Point Loma Nazarene University,San Diego,CA,0.0071,2253.9000,9,0.7619,0.7949,0.7817,121309,www.pointloma.edu
+23,University of San Diego,San Diego,CA,0.0045,2253.9000,9,0.7619,0.7949,0.7817,122436,www.sandiego.edu
