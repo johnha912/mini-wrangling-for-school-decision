@@ -89,8 +89,12 @@ python -m school_decision --safety-percentile 0.25 --startup-percentile 0.5 --sa
 # Interactive Dash app with sliders, then open http://127.0.0.1:8050
 python app.py
 
-# Step-by-step walkthrough
-jupyter lab notebooks/analysis.ipynb
+# Describe the raw data first: shapes, missing values, spread, normal-form checks, joins
+python -m school_decision.profile
+
+# Step-by-step walkthroughs
+jupyter lab notebooks/situational_analysis.ipynb   # the data before any rule
+jupyter lab notebooks/analysis.ipynb               # the pipeline, rule by rule
 
 # Tests and lint
 pip install -r requirements-dev.txt
@@ -112,10 +116,14 @@ The first load takes about 20 seconds because `University_info.xlsb` is a 1,700-
 │   ├── pipeline.py    # load → clean → filter → join → score, as small pure functions
 │   ├── plots.py       # static decision-boundary chart (Matplotlib, for the README)
 │   ├── interactive.py # interactive version of the chart (Plotly, for the app)
+│   ├── profile.py     # situational analysis: descriptive stats, key and normal-form checks
+│   ├── profile_charts.py # Plotly charts for the situational analysis
 │   └── cli.py         # `python -m school_decision`
 ├── app.py             # Plotly Dash explorer
 ├── assets/            # app stylesheet and the table's link renderer
-├── notebooks/analysis.ipynb
+├── notebooks/
+│   ├── situational_analysis.ipynb
+│   └── analysis.ipynb
 ├── tests/             # pipeline and app tests
 ├── datasets/          # raw inputs (unchanged)
 └── output/            # final_candidates.csv, decision_boundary.png
@@ -135,6 +143,24 @@ University (CITY, STABBR) ⋈ Crime (City, State) ⋈ Metro (Main City, each of 
 ```
 
 ---
+
+## Situational Analysis
+
+`school_decision/profile.py` describes the raw files before any rule runs, and
+`notebooks/situational_analysis.ipynb` charts the same numbers.
+
+| File | Rows × columns | One row is a | Key |
+|---|---:|---|---|
+| `Crime.csv` | 378 × 12 | metro area or metro division | `MSA` |
+| `University_info.xlsb` | 7,804 × 1,729 | campus | `UNITID` |
+| `metro_startup_ranking.csv` | 40 × 5 | metro area | `Metro Area Code` |
+
+- **Crime:** 357 areas survive cleaning (7 rows miss a rate, 5 miss a city, 9 metro divisions duplicate a metro area). The total rate per 100k averages 2,986 (SD 944, median 2,979, range 512 to 5,862).
+- **Universities:** 3,585 campuses are in a city, 2,298 in a suburb, 927 in a town, 570 rural and 424 have no code. Only 2,954 award any CS / IT degree.
+- **Normal form:** multi-state metros are stored as one string (1NF), `ViolentCrime` and `PropertyCrime` are sums of other columns (3NF), and `(City, State)` is not unique in the crime file until metro divisions are dropped.
+- **Joins:** joining the 1,682 eligible campuses to the crime table on city alone gives 867 rows; on city and state, 653.
+- **Sensitivity:** San Diego stays on the list from the 25th-percentile safety cutoff up, San Jose from the 35th, Los Angeles from the 40th and Austin only from the 50th.
+- **Open issue:** seven Puerto Rico rows hold the whole area name in `State`. They never join, but they count toward the median; dropping them moves it from 2,979.4 to 3,006 and leaves the shortlist unchanged.
 
 ## Data-Quality Fixes in This Version
 
