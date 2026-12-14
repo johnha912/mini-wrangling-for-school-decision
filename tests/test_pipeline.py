@@ -198,3 +198,20 @@ def test_real_data_shortlist(real_result):
         ("Los Angeles", "CA"),
         ("San Diego", "CA"),
     }
+
+
+def test_real_data_what_if_matches_the_pipeline(real_result):
+    """The browser What-if panel runs profile.what_if()'s rules; check them on the real data."""
+    from school_decision import profile as pr
+
+    raw = pr.p.load_all()
+    table = pr.city_rules_table(raw[2], real_result)
+    for safety in (0.2, 0.35, 0.5, 0.75, 1.0):
+        for startup in (0.05, 0.25, 0.5, 1.0):
+            for weight in (0.0, 0.4, 1.0):
+                cfg = Config(safety, startup, True, weight, 1 - weight)
+                result = run(cfg, raw=raw)
+                got = pr.what_if(table, result, safety, startup, weight)
+                c = result.candidates
+                assert got["universities"].sum() == len(c)
+                assert list(got["city"]) == list((c["city"] + ", " + c["state"]).unique())

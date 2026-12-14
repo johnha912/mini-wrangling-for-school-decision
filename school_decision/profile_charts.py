@@ -293,3 +293,103 @@ def sensitivity_figure(sens: pd.DataFrame, percentiles=None, theme="dark") -> go
     fig.update_xaxes(title="safety cutoff, percentile of all cities", ticksuffix="%", dtick=5)
     fig.update_yaxes(categoryorder="array", categoryarray=cities[::-1], showgrid=False)
     return fig
+
+
+def ecdf_figure(areas: pd.DataFrame, theme="dark") -> go.Figure:
+    """Share of areas at or below each crime rate, with the quartile cutoffs marked."""
+    t = THEMES[theme]
+    fig = go.Figure(
+        go.Scatter(
+            x=areas["total_crime_rate"],
+            y=areas["share_at_or_below"] * 100,
+            mode="lines",
+            line={"color": t["accent"], "width": 2, "shape": "hv"},
+            text=areas["area"],
+            hovertemplate="<b>%{text}</b><br>%{x:,.1f} per 100k"
+            "<br>%{y:.0f}% at or below<extra></extra>",
+            showlegend=False,
+        )
+    )
+    for q in (0.25, 0.5, 0.75):
+        cut = float(areas["total_crime_rate"].quantile(q))
+        color = t["text"] if q == 0.5 else t["muted"]
+        fig.add_shape(
+            type="line",
+            x0=0,
+            x1=cut,
+            y0=q * 100,
+            y1=q * 100,
+            xref="x",
+            line={"color": color, "width": 1, "dash": "dot"},
+        )
+        fig.add_shape(
+            type="line",
+            x0=cut,
+            x1=cut,
+            y0=0,
+            y1=q * 100,
+            line={"color": color, "width": 1, "dash": "dot"},
+        )
+        label = "median" if q == 0.5 else f"p{int(q * 100)}"
+        fig.add_annotation(
+            x=cut,
+            y=q * 100,
+            text=f"{label} {cut:,.0f}",
+            showarrow=False,
+            xanchor="right",
+            yanchor="bottom",
+            xshift=-6,
+            font={"color": color, "size": 11},
+        )
+    _layout(fig, t, "Share of areas at or below each crime rate", 380)
+    fig.update_xaxes(
+        title="total crime rate per 100k residents",
+        tickformat=",d",
+        range=[0, areas["total_crime_rate"].max() * 1.03],
+    )
+    fig.update_yaxes(title="areas at or below", ticksuffix="%", range=[0, 102], dtick=25)
+    return fig
+
+
+def strip_figure(areas: pd.DataFrame, result: Result, theme="dark") -> go.Figure:
+    """Every area on one crime-rate axis, candidates and unsafe top startup metros highlighted.
+
+    The vertical spread is a fixed jitter so dots do not cover each other; it carries no value.
+    """
+    t = THEMES[theme]
+    view = result.city_view()
+    label = view["city"] + ", " + view["state"]
+    picks = set(label[view["is_safe"] & view["is_top_startup"] & view["has_candidate"]])
+    unsafe = set(label[~view["is_safe"] & view["is_top_startup"]])
+    rest = areas[~areas["area"].isin(picks | unsafe)].reset_index(drop=True)
+    jitter = ((rest.index.to_numpy() * 0.6180339887) % 1 - 0.5) * 1.1
+    fig = go.Figure()
+    unsafe_part, picks_part = areas[areas["area"].isin(unsafe)], areas[areas["area"].isin(picks)]
+    groups = (
+        (rest, jitter, "Other areas", t["bar"], 6),
+        (
+            unsafe_part,
+            [0] * len(unsafe_part),
+            "Top startup metro, above the median",
+            t["crema"],
+            12,
+        ),
+        (picks_part, [0] * len(picks_part), "Candidate city", t["accent"], 13),
+    )
+    for part, y, name, color, size in groups:
+        fig.add_trace(
+            go.Scatter(
+                x=part["total_crime_rate"],
+                y=y,
+                mode="markers",
+                name=name,
+                text=part["area"],
+                marker={"color": color, "size": size},
+                hovertemplate="<b>%{text}</b><br>%{x:,.1f} per 100k<extra></extra>",
+            )
+        )
+    fig.add_vline(x=result.crime_threshold, line_dash="dash", line_width=1, line_color=t["text"])
+    _layout(fig, t, "Where the candidate cities sit among all areas", 300)
+    fig.update_xaxes(title="total crime rate per 100k residents", tickformat=",d")
+    fig.update_yaxes(visible=False, range=[-1.7, 1.7])
+    return fig

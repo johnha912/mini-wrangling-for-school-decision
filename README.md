@@ -155,11 +155,12 @@ University (CITY, STABBR) ⋈ Crime (City, State) ⋈ Metro (Main City, each of 
 | `University_info.xlsb` | 7,804 × 1,729 | campus | `UNITID` |
 | `metro_startup_ranking.csv` | 40 × 5 | metro area | `Metro Area Code` |
 
-- **Crime:** 357 areas survive cleaning (7 rows miss a rate, 5 miss a city, 9 metro divisions duplicate a metro area). The total rate per 100k averages 2,986 (SD 944, median 2,979, range 512 to 5,862).
+- **Crime:** 357 areas survive cleaning (7 rows miss a rate, 5 miss a city, 9 metro divisions duplicate a metro area). The total rate per 100k averages 2,986 (SD 944, median 2,979, range 512 to 5,862). A quarter of the areas are below 2,295 and three quarters below 3,616 (`crime_areas()` gives the full ECDF).
 - **Universities:** 3,585 campuses are in a city, 2,298 in a suburb, 927 in a town, 570 rural and 424 have no code. Only 2,954 award any CS / IT degree.
 - **Normal form:** multi-state metros are stored as one string (1NF), `ViolentCrime` and `PropertyCrime` are sums of other columns (3NF), and `(City, State)` is not unique in the crime file until metro divisions are dropped.
 - **Joins:** joining the 1,682 eligible campuses to the crime table on city alone gives 867 rows; on city and state, 653.
 - **Sensitivity:** San Diego stays on the list from the 25th-percentile safety cutoff up, San Jose from the 35th, Los Angeles from the 40th and Austin only from the 50th.
+- **What if:** `city_rules_table()` keeps one row per city with everything the place rules read, and `what_if()` applies any cutoffs and safety weight to it without redoing the joins. A test checks that it returns the same cities, in the same order, as `pipeline.run()`.
 - **Open issue:** seven Puerto Rico rows hold the whole area name in `State`. They never join, but they count toward the median; dropping them moves it from 2,979.4 to 3,006 and leaves the shortlist unchanged.
 
 ## Data-Quality Fixes in This Version

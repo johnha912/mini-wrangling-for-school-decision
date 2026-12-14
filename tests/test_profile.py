@@ -125,3 +125,26 @@ def test_charts_build_in_both_themes():
         assert charts.crime_histogram_figure(pr.crime_histogram(result.crime), 2000, theme).data
         assert charts.locale_figure(pr.locale_counts(university_raw()), theme).data
         assert charts.boundary_figure(result, theme).data
+        areas = pr.crime_areas(result.crime)
+        assert charts.ecdf_figure(areas, theme).data
+        assert len(charts.strip_figure(areas, result, theme).data) == 3
+
+
+def test_crime_areas_is_an_ecdf():
+    crime = run(raw=(crime_raw(), metro_raw(), university_raw()[pr.p.UNIVERSITY_COLUMNS])).crime
+    areas = pr.crime_areas(crime)
+    assert len(areas) == len(crime)
+    assert areas["total_crime_rate"].is_monotonic_increasing
+    assert areas["share_at_or_below"].iloc[-1] == 1
+
+
+def test_what_if_matches_the_pipeline():
+    raw = (crime_raw(), metro_raw(), university_raw()[pr.p.UNIVERSITY_COLUMNS])
+    table = pr.city_rules_table(raw[2], run(raw=raw))
+    for safety in (0.3, 0.5, 0.75, 1.0):
+        for startup in (0.25, 0.5, 1.0):
+            result = run(Config(safety_percentile=safety, startup_percentile=startup), raw=raw)
+            got = pr.what_if(table, result, safety, startup)
+            expected = (result.candidates["city"] + ", " + result.candidates["state"]).unique()
+            assert list(got["city"]) == list(expected)
+            assert got["universities"].sum() == len(result.candidates)

@@ -291,6 +291,79 @@ def safety_sensitivity(raw, percentiles=None) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["safety_percentile", "city", "universities"])
 
 
+def crime_areas(crime: pd.DataFrame) -> pd.DataFrame:
+    """Every cleaned area, safest first, with the share of areas at or below its rate (the ECDF).
+
+    Reading it from the share back to the rate is what the safety rule does: the cutoff at the
+    p-th percentile is `crime["total_crime_rate"].quantile(p)`.
+    """
+    df = crime.sort_values("total_crime_rate", kind="stable").reset_index(drop=True)
+    return pd.DataFrame(
+        {
+            "area": df["city"] + ", " + df["state"],
+            "total_crime_rate": df["total_crime_rate"],
+            "share_at_or_below": np.arange(1, len(df) + 1) / len(df),
+        }
+    )
+
+
+def city_rules_table(university_raw: pd.DataFrame, result: p.Result) -> pd.DataFrame:
+    """One row per city with both a crime rate and a startup rank: what each place rule reads.
+
+    The universities column counts the campuses that pass the campus rules (urban, CS / IT,
+    bachelor's) in that city and state; best_pcip11 is the highest CS / IT share among them.
+    `what_if()` applies any cutoffs and weight to this table without redoing the joins; the
+    case study's What-if panel does the same in the browser.
+    """
+    eligible = p.filter_universities(p.clean_university(university_raw), result.config)
+    by_city = eligible.groupby(["city", "state"])
+    counts, best = by_city.size(), by_city["pcip11"].max()
+    view = result.city_view()
+    keys = list(zip(view["city"], view["state"], strict=True))
+    return (
+        pd.DataFrame(
+            {
+                "city": view["city"] + ", " + view["state"],
+                "total_crime_rate": view["total_crime_rate"],
+                "crime_percentile": view["crime_percentile"],
+                "startup_rank": view["startup_rank"],
+                "startup_score": view["startup_score"],
+                "universities": [int(counts.get(k, 0)) for k in keys],
+                "best_pcip11": [float(best.get(k, 0)) for k in keys],
+            }
+        )
+        .sort_values("startup_rank")
+        .reset_index(drop=True)
+    )
+
+
+def what_if(
+    table: pd.DataFrame,
+    result: p.Result,
+    safety_percentile: float = 0.5,
+    startup_percentile: float = 0.25,
+    safety_weight: float = 0.4,
+) -> pd.DataFrame:
+    """The shortlist of cities for any cutoffs and safety weight, best composite score first.
+
+    Same rules as `pipeline.run()`, applied to `city_rules_table()`; a city needs at least one
+    eligible university to make the list. Ties on the score (two cities with the same crime rate
+    when all the weight is on safety) go to the higher `PCIP11`, as in `score_candidates()`.
+    """
+    _, crime_cut = p.filter_safe_cities(result.crime, safety_percentile)
+    _, rank_cut = p.filter_top_metros(result.metro, startup_percentile)
+    keep = table[
+        (table["total_crime_rate"] < crime_cut)
+        & (table["startup_rank"] <= rank_cut)
+        & (table["universities"] > 0)
+    ].copy()
+    keep["safety part"] = safety_weight * (1 - keep["crime_percentile"])
+    keep["startup part"] = (1 - safety_weight) * keep["startup_score"]
+    keep["composite"] = keep["safety part"] + keep["startup part"]
+    order = keep.sort_values(["composite", "best_pcip11"], ascending=False, kind="stable")
+    return order.reset_index(drop=True)
+
+
 # --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
@@ -312,6 +385,8 @@ class Profile:
     top_metros: pd.DataFrame
     composite: pd.DataFrame
     correlation: pd.Series
+    areas: pd.DataFrame
+    rules: pd.DataFrame
 
 
 def build(data_dir: Path = DATA_DIR) -> Profile:
@@ -339,6 +414,8 @@ def build(data_dir: Path = DATA_DIR) -> Profile:
         top_metros=top_metro_status(result),
         composite=composite_parts(result),
         correlation=crime_startup_correlation(result),
+        areas=crime_areas(result.crime),
+        rules=city_rules_table(raw[2], result),
     )
 
 
@@ -362,6 +439,11 @@ def main() -> None:
         ("Top startup metros", prof.top_metros.to_string(index=False)),
         ("Composite score by candidate city", prof.composite.round(3).to_string(index=False)),
         ("Crime rate vs startup rank", prof.correlation.round(3)),
+        (
+            "Crime-rate cutoff by percentile",
+            prof.areas["total_crime_rate"].quantile([0.25, 0.5, 0.75]),
+        ),
+        ("Cities with both datasets (what-if input)", prof.rules.round(3).to_string(index=False)),
     ]
     for title, body in sections:
         print(f"\n== {title} ==\n{body}")
